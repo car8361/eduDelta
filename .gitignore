@@ -1,0 +1,14 @@
+.idea
+.env
+node_modules
+
+# build output
+dist
+build
+
+# logy
+*.log
+npm-debug.log*
+
+# OS/editor smetí
+.DS_Store
