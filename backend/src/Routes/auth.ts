@@ -9,4 +9,6 @@ router.post("/register", validate(schemes.registerScheme),  controller.Register)
 
 router.post("/login", validate(schemes.loginScheme),  controller.Login);
 
+router.post("/logout", controller.Logout);
+
 export default router;

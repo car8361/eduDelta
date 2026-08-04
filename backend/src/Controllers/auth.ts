@@ -1,4 +1,5 @@
 import {Request, Response, NextFunction} from 'express';
+import config from "../config.js";
 import * as service from "../Services/auth.js";
 
 export async function Register(req: Request, res: Response, next: NextFunction ) : Promise<Response | void> {
@@ -31,6 +32,22 @@ export async function Login(req: Request, res: Response, next: NextFunction ) : 
         if (loginData?.id == null) { throw new Error("Invalid id after successful login"); }
         req.session.userId = loginData.id;
         return res.status(200).json({message: "Login successful", ok: true});
+    } catch (err) {
+        next(err);
+    }
+}
+
+export async function Logout(req: Request, res: Response, next: NextFunction ) : Promise<Response | void> {
+    try {
+        req.session.destroy((err) => {
+            if (err) {
+                return next(err);
+            }
+
+            res.clearCookie(config.SS_NAME, {path: "/"});
+
+            return res.status(200).json({ ok: true, message: "Logged out successfully." });
+        })
     } catch (err) {
         next(err);
     }

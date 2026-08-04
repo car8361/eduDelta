@@ -20,7 +20,7 @@ for (const file of routes) {
     const module = await import(pathToFileURL(modulePath).href);
     const router = module.default;
 
-    app.use(`/${fileName}`, router);
+    app.use(`/api/${fileName}`, router);
     console.log(`Route registered: /${fileName}`);
 }
 

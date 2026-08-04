@@ -16,4 +16,12 @@ const pool = mysql.createPool({
     queueLimit: 0,
 })
 
+try {
+    const conn = await pool.getConnection()
+    conn.release()
+} catch (err) {
+    console.error(err)
+    throw new Error("Database connection error")
+}
+
 export default pool;

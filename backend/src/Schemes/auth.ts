@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {NextFunction} from "express";
 
 export const registerScheme = z.object({
     username: z
@@ -23,4 +24,3 @@ export const loginScheme = z.object({
     password: z
         .string(),
 })
-

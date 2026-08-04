@@ -7,6 +7,7 @@ const MySQLStoreSession = MySQLStore(session);
 const sessionStore = new MySQLStoreSession(poolInfo);
 
 export const sessionConfig = session({
+    name: config.SS_NAME,
     secret: config.SS_SECRET,
     resave: false,
     saveUninitialized: false,

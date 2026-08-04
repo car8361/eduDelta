@@ -12,6 +12,7 @@ const envSchema = z.object({
     DB_PORT: z.coerce.number(),
     DB_PASSWORD: z.string(),
 
+    SS_NAME: z.string(),
     SS_SECRET: z.string()
 })
 
