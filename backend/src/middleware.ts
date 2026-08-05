@@ -14,32 +14,44 @@ export function errorHandler(err : Error, req :Request, res : Response, next : N
     });
 }
 
-export function validate(schema: ZodType) {
-    return (req: Request, res: Response, next: NextFunction) : void => {
-        const result = schema.safeParse(req.body);
+interface ValidationSchemas {
+    params?: ZodType;
+    body?: ZodType;
+    query?: ZodType;
+}
 
-        if (!result.success) {
-            res.status(400).json({
-                errors: result.error.issues.map((issue) => ({
-                    field: issue.path.join("."),
-                    message: issue.message,
-                })),
-            });
-            return;
+export function validate(schemas: ValidationSchemas) {
+    return async (req: Request, res: Response, next: NextFunction) : Promise<void> => {
+        try {
+            if (schemas.params) {
+                req.params = (await schemas.params.parseAsync(req.params)) as typeof req.params;
+            }
+
+            // Validace req.body (pokud je schéma předané)
+            if (schemas.body) {
+                req.body = await schemas.body.parseAsync(req.body);
+            }
+
+            // Validace req.query (pokud je schéma předané)
+            if (schemas.query) {
+                req.query = (await schemas.query.parseAsync(req.query)) as typeof req.query;
+            }
+
+            next();
+        } catch (err) {
+            next(err);
         }
-        req.body = result.data;
-        next();
     };
 }
 
-export function hasCreatorRole() {
+export function hasTeacherRole() {
     return async (req: Request, res: Response, next: NextFunction) => {
         if (!req.session.userId) {
             return res.status(401).json({message: "You are not authorized"});
         }
         const id = req.session.userId;
         const [cmd] = await db.execute<RowDataPacket[]>(
-            "SELECT role FROM users WHERE id = ? AND role IN ('creator', 'admin', 'superadmin')",
+            "SELECT role FROM users WHERE id = ? AND role IN ('teacher', 'admin', 'superadmin')",
             [id]
         )
         if (cmd.length === 0) {

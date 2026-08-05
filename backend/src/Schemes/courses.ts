@@ -1,6 +1,6 @@
 import {z} from "zod";
 
-export const createScheme = z.object({
+export const createBodyScheme = z.object({
     title: z
         .string()
         .min(1)

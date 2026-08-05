@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {NextFunction} from "express";
 
-export const registerScheme = z.object({
+export const registerBodyScheme = z.object({
     username: z
             .string()
             .min(3, "Usernname must be at least 3 characters long"),
@@ -18,7 +18,7 @@ export const registerScheme = z.object({
     path: ["passwordConfirm"],
 })
 
-export const loginScheme = z.object({
+export const loginBodyScheme = z.object({
     username: z
         .string(),
     password: z
