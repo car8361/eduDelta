@@ -1,8 +1,40 @@
-import {hasTeacherRole, validate} from "../middleware.js";
+import {hasTeacherRole, isOwner, validate} from "../middleware.js";
 import * as schemes from "../Schemes/chapters.js";
 import * as controller from "../Controllers/chapters.js";
-import router from "./courses.js";
+import Router from "express";
 
-router.post("/:courseId/chapters/create", validate({body: schemes.createBodyScheme }), hasTeacherRole(), controller.Create);
+const router = Router();
 
-router.delete("/:courseId/chapters/remove", hasTeacherRole(), controller.Remove);
+router.post("/",
+    validate({body: schemes.createBodyScheme }),
+    isOwner(),
+    controller.Create
+);
+
+router.delete("/:chapterId",
+    validate({params: schemes.chaptersIdParamsScheme}),
+    isOwner(),
+    controller.Remove
+);
+
+router.get("/",
+    validate({ query: schemes.courseIdQueryScheme }),
+    controller.GetAll
+);
+
+router.get("/:chapterId",
+    validate({ params: schemes.chaptersIdParamsScheme }),
+    controller.GetOne
+);
+
+router.put("/:chapterId",
+    validate({
+        params: schemes.chaptersIdParamsScheme,
+        body: schemes.updateBodyScheme
+    }),
+    isOwner(),
+    controller.Update
+);
+
+
+export default router;
