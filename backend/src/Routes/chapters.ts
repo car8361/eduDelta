@@ -12,7 +12,7 @@ router.post("/",
 );
 
 router.delete("/:chapterId",
-    validate({params: schemes.chaptersIdParamsScheme}),
+    validate({params: schemes.chapterIdParamsScheme}),
     isOwner(),
     controller.Remove
 );
@@ -23,13 +23,13 @@ router.get("/",
 );
 
 router.get("/:chapterId",
-    validate({ params: schemes.chaptersIdParamsScheme }),
+    validate({ params: schemes.chapterIdParamsScheme }),
     controller.GetOne
 );
 
 router.put("/:chapterId",
     validate({
-        params: schemes.chaptersIdParamsScheme,
+        params: schemes.chapterIdParamsScheme,
         body: schemes.updateBodyScheme
     }),
     isOwner(),

@@ -2,7 +2,10 @@ import express, { Request, Response } from "express";
 import { sessionConfig } from "./session.js";
 import * as mw from "./middleware.js";
 const app = express();
+
 app.use(sessionConfig);
+
+app.use(express.json({ limit: "100kb" }));
 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readdirSync } from "node:fs";

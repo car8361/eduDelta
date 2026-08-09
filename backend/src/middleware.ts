@@ -44,7 +44,14 @@ export function validate(schemas: ValidationSchemas) {
     };
 }
 
-export function isLoggedIn(req : Request, res : Response, next: NextFunction) : void {}
+export function isAuthenticated() {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        if (!req.session.userId) {
+            res.status(401).send({message: "Not authorized", ok: false});
+        }
+        next();
+    }
+}
 
 export function hasTeacherRole() {
     return async (req: Request, res: Response, next: NextFunction) => {
@@ -81,5 +88,36 @@ export function isOwner() {
         if (cmd[0]?.creator_id !== req.session.userId ) {
             return res.status(403).json({message: "You are not authorized"});
         }
+        next();
+    }
+}
+
+export function isClassOwner() {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        const classId = Number(req.params.classId);
+        const userId = Number(req.session?.userId);
+
+        if (!userId) {
+            return res.status(401).json({ message: "Nejste přihlášen", ok: false });
+        }
+
+        if (!classId || isNaN(classId)) {
+            return res.status(400).json({ message: "Neplatné ID třídy", ok: false });
+        }
+
+        const [cmd] = await db.execute<RowDataPacket[]>(
+            "SELECT teacher_id FROM classes WHERE id = ? LIMIT 1",
+            [classId]
+        );
+
+        if (cmd.length === 0) {
+            return res.status(404).json({message: "Class not found"});
+        }
+
+        if (userId !== cmd[0]?.teacher_id) {
+            return res.status(403).json({message: "You don't have the permissions"});
+        }
+
+        next();
     }
 }
