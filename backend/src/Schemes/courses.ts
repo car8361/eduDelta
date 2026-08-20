@@ -10,7 +10,7 @@ export const bodyScheme = z.object({
         .string()
         .trim()
         .min(1, "Description cannot be empty")
-        .max(2000, "Description is too long"), // 👈 Důležitý max limit pro bezpečnost
+        .max(2000, "Description is too long"),
 });
 
 export const idParamsScheme = z.object({
@@ -19,5 +19,5 @@ export const idParamsScheme = z.object({
         .number()
         .int("Course ID must be an integer")
         .min(1, "Invalid course ID")
-        .max(2147483647, "Invalid course ID"), // 👈 Sjednocený styl pomocí coerce.number
+        .max(2147483647, "Invalid course ID"),
 });

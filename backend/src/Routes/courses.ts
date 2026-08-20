@@ -4,7 +4,7 @@ import * as schemes from "../Schemes/courses.js";
 import { hasTeacherRole, isOwner } from "../middleware.js";
 import {validate} from "../middleware.js";
 
-const router = Router();
+const router = Router({ mergeParams: true });
 
 router.post("/create",
     validate({body: schemes.bodyScheme }),
@@ -30,5 +30,9 @@ router.delete("/:courseId",
     isOwner,
     controller.Delete
 );
+
+import userCoursesRouter from "./NestedRoutes/user_courses.js";
+
+router.use("/:courseId/enrollments", userCoursesRouter);
 
 export default router;

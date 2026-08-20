@@ -3,7 +3,7 @@ import {hasTeacherRole, isAuthenticated, isClassOwner, validate} from "../middle
 import * as controller from "../Controllers/classes.js";;
 import * as schemes from "../Schemes/classes.js";
 
-const router = Router();
+const router = Router({mergeParams: true});
 
 router.post("/",
     hasTeacherRole(),
@@ -30,5 +30,9 @@ router.delete("/:classId",
     isClassOwner(),
     controller.Delete
 ); //smazání třídy
+
+import membersRouter from "./NestedRoutes/members.js";
+
+router.use("/:classId/members", membersRouter);
 
 export default router;

@@ -1,5 +1,5 @@
 import {Request, Response, NextFunction} from "express";
-import {RowDataPacket} from "mysql2";
+import {ResultSetHeader, RowDataPacket} from "mysql2";
 import db from "./db.js";
 import { ZodType } from "zod";
 
@@ -95,7 +95,7 @@ export function isOwner() {
 export function isClassOwner() {
     return async (req: Request, res: Response, next: NextFunction) => {
         const classId = Number(req.params.classId);
-        const userId = Number(req.session?.userId);
+        const userId = Number(req.session.userId);
 
         if (!userId) {
             return res.status(401).json({ message: "Nejste přihlášen", ok: false });
@@ -111,13 +111,58 @@ export function isClassOwner() {
         );
 
         if (cmd.length === 0) {
-            return res.status(404).json({message: "Class not found"});
+            return res.status(404).json({message: "Class not found", ok: false});
         }
 
         if (userId !== cmd[0]?.teacher_id) {
-            return res.status(403).json({message: "You don't have the permissions"});
+            return res.status(403).json({message: "You don't have the permissions", ok: false});
         }
 
+        next();
+    }
+}
+
+export function isInvited() {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        if (!req.session.userId) {
+            return res.status(401).json({message: "You are not authorized", ok: false});
+        }
+        const userId = Number(req.session.userId);
+        if (!req.params.inviteId) {
+            return res.status(400).json({message: "Missing invite ID", ok: false});
+        }
+        const inviteId = Number(req.params.inviteId);
+        const [cmd] = await db.execute<RowDataPacket[]>(
+            "SELECT invited_user_id FROM class_invites WHERE id = ? LIMIT 1",
+            [inviteId]
+        );
+        if (cmd.length === 0) {
+            return res.status(404).json({message: "Invalid invite ID", ok: false});
+        }
+        if (cmd[0]?.invited_user_id !== userId) {
+            return res.status(403).json({message: "Forbidden", ok: false});
+        }
+        next();
+    }
+}
+
+export function isClassMember() {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        if (!req.session.userId) {
+            return res.status(401).json({message: "You are not authorized", ok: false});
+        }
+        if (!req.params.classId) {
+            throw new Error("Invalid class ID");
+        }
+        const userId = Number(req.session.userId);
+        const classId = Number(req.params.classId);
+        const [cmd] = await db.execute<RowDataPacket[]>(
+            "SELECT id FROM class_members WHERE user_id = ? AND class_id = ? LIMIT 1",
+            [userId, classId]
+        );
+        if (cmd.length === 0) {
+            return res.status(404).json({message: "User or class not found", ok: false});
+        };
         next();
     }
 }
