@@ -13,7 +13,9 @@ const envSchema = z.object({
     DB_PASSWORD: z.string(),
 
     SS_NAME: z.string(),
-    SS_SECRET: z.string()
+    SS_SECRET: z.string(),
+
+    MASTER_KEY: z.string(),
 })
 
 const parsed = envSchema.safeParse(process.env);

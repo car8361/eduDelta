@@ -1,33 +1,36 @@
 import { Router } from "express";
 import * as controller from "../Controllers/courses.js";
 import * as schemes from "../Schemes/courses.js";
-import { hasTeacherRole, isOwner } from "../middleware.js";
+import {hasTeacherRole, isAuthenticated, isCourseRole} from "../middleware.js";
 import {validate} from "../middleware.js";
 
 const router = Router({ mergeParams: true });
 
 router.post("/create",
-    validate({body: schemes.bodyScheme }),
+    validate({body: schemes.postBodyScheme }),
     hasTeacherRole(),
     controller.Create
 );
 
 router.get("/", controller.Courses);
 
+router.get("/my", isAuthenticated(), controller.MyCourses);
+
 router.get("/:courseId",
     validate({params: schemes.idParamsScheme}),
+    isAuthenticated(),
     controller.Course
 );
 
 router.put("/:courseId",
-    validate({body: schemes.bodyScheme, params: schemes.idParamsScheme }),
-    isOwner,
+    validate({body: schemes.putBodyScheme, params: schemes.idParamsScheme }),
+    isCourseRole("owner"),
     controller.Update
 );
 
 router.delete("/:courseId",
     validate({params: schemes.idParamsScheme}),
-    isOwner,
+    isCourseRole("owner"),
     controller.Delete
 );
 

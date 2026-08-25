@@ -5,4 +5,6 @@ const router = Router({ mergeParams: true });
 
 router.get("/me/courses", isAuthenticated(), controller.MyCourses );
 
+router.delete("/", isAuthenticated(), controller.Delete );
+
 export default router;

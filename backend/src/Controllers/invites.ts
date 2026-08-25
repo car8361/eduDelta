@@ -4,12 +4,11 @@ import * as service from "../Services/invites.js";
 
 export async function Create(req: Request, res: Response, next: NextFunction) {
     const {classId, invitedUserId} = req.body;
-    const invite = await service.findClassInviteByUser(classId, invitedUserId);
-    if (invite) {
-        return res.status(409).json({message: "User already invited", ok: false})
+    const inviteId = await service.create(classId, invitedUserId);
+    if (inviteId === null) {
+        return res.status(409).json({message: "Invite already exists", ok: false});
     }
-    const cmd = await service.create(classId, invitedUserId);
-    return res.status(200).json({message: "Invite created", ok: true, insertId: cmd});
+    return res.status(201).json({message: "Invite created", ok: true, insertId: inviteId});
 }
 
 export async function getPending(req: Request, res: Response, next: NextFunction) {
@@ -18,20 +17,37 @@ export async function getPending(req: Request, res: Response, next: NextFunction
     return res.status(200).json({message: "ok", ok: true, pending: cmd});
 }
 
+interface ApiResult<T = undefined> {
+    status: number;
+    message: string;
+    ok: boolean;
+    data?: T;
+}
+
 export async function Accept(req: Request, res: Response, next: NextFunction) {
     const inviteId = Number(req.params.inviteId);
     const userId = Number(req.session.userId);
-    const insertId = await withTransaction(async (conn) => {
-        const classId = await service.getClassIdByInviteId(inviteId);
-        if (!classId) {
-            return res.status(404).json({message: "Invalid invite ID", ok: false});
+    const classId = Number(req.invite!.classId);
+
+    const t = await withTransaction(async (conn) : Promise<ApiResult<{insertId: number}>> => {
+        const accepted = await service.acceptInvite(inviteId, conn);
+        if (!accepted) {
+            return {status: 409, message: "Invite already accepted or not found", ok: false};
         }
-        await service.acceptInvite(inviteId, conn);
-        const cmd = await service.createClassMember(classId, userId, conn);
-        return cmd
+        const insertId = await service.createClassMember(classId, userId, conn);
+        if (insertId === null) {
+            return {status: 400, message: "User already in class", ok: false};
+        }
+        return {status: 200, message: "OK", ok: true, data: {insertId: insertId}};
     }
     );
-    return res.status(200).json({message: "ok", ok: true, insertId: insertId});
+    return res
+        .status(t.status)
+        .json({
+            message: t.message,
+            ok: t.ok,
+            ...t.data,
+        });
 }
 
 export async function Reject(req: Request, res: Response, next: NextFunction) {

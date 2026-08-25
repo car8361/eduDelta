@@ -4,11 +4,12 @@ import {ResultSetHeader, RowDataPacket} from "mysql2";
 interface membersQuery extends RowDataPacket {
     id: number;
     username: string;
+    role: "student" | "teacher";
 }
 
 export async function getMembersByClassId(classId: number) {
     const [members] = await db.execute<membersQuery[]>(
-        "SELECT u.id, u.username FROM class_members cm JOIN users u ON cm.user_id = u.id WHERE cm.class_id = ?",
+        "SELECT u.id, u.username, cm.role FROM class_members cm JOIN users u ON cm.user_id = u.id WHERE cm.class_id = ?",
         [classId]
     )
     return members;

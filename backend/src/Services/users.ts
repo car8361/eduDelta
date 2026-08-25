@@ -1,4 +1,4 @@
-import {RowDataPacket} from "mysql2";
+import {ResultSetHeader, RowDataPacket} from "mysql2";
 import db from "../db.js";
 
 interface UserCoursesRow extends RowDataPacket {
@@ -13,4 +13,12 @@ export async function getUsersCourses(userId: number) {
         [userId]
     );
     return cmd;
+}
+
+export async function deleteUser(userId: number) {
+    const [cmd] = await db.execute<ResultSetHeader>(
+        "DELETE FROM users WHERE user_id = ?",
+        [userId]
+    )
+    return cmd.affectedRows > 0;
 }

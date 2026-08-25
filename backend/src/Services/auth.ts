@@ -1,51 +1,36 @@
 import bcrypt from "bcryptjs";
 import db from "../db.js";
-import { RowDataPacket} from "mysql2";
+import config from "../config.js";
+import {ResultSetHeader, RowDataPacket} from "mysql2";
+import crypto from "crypto";
 
-export function compareStrings(str1: string, str2: string) : boolean {
-    return str1 === str2;
-}
+const masterKey = Buffer.from(config.MASTER_KEY, "hex")
 
-export async function hashToPassword(str: string) : Promise<string> {
-    return bcrypt.hash(str, 12);
-}
-
-export async function findUser(username: string) : Promise<boolean> {
-    const [cmd] = await db.execute<RowDataPacket[]>(
-        "SELECT * FROM users WHERE username = ?",
-            [username]
-    )
-    if (cmd.length >= 1) {
-        return true;
-    }
-    return false;
-}
-
-export async function registerUser(username: string, hashedPassword: string) : Promise<boolean> {
+export async function registerUser(username: string, password: string) {
     try {
-        await db.execute(
-            "INSERT INTO users (username, password) VALUES (?, ?)",
-            [username, hashedPassword],
+        const hashedPassword = await bcrypt.hash(password, 12);
+        const encryptionKey = crypto.randomBytes(32);
+        const encryptedKey = encryptKey(encryptionKey, masterKey)
+        const [cmd] = await db.execute<ResultSetHeader>(
+            "INSERT INTO users (username, password, encryption_key) VALUES (?, ?, ?)",
+            [username, hashedPassword, encryptedKey],
         )
-        return true;
+        return cmd.insertId;
     } catch (err: any) {
         if (err.code === "ER_DUP_ENTRY") {
-            return false;
+            return null;
         }
         throw err;
     }
 }
 
-interface UserIdRow extends RowDataPacket {
-    id: number;
-}
+function encryptKey(dekBuffer: Buffer, masterKey: Buffer): string {
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", masterKey, iv);
+    const encrypted = Buffer.concat([cipher.update(dekBuffer), cipher.final()]);
+    const tag = cipher.getAuthTag();
 
-export async function getIdByUsername(username: string) : Promise<number | null> {
-    const [cmd] = await db.execute<UserIdRow[]>(
-        "SELECT id FROM users WHERE username = ?",
-        [username]
-    )
-    return cmd[0]?.id ?? null;
+    return `${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
 }
 
 interface LoginDataRow extends RowDataPacket {

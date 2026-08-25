@@ -1,13 +1,21 @@
 import db from "../db.js";
 import { PoolConnection } from "mysql2/promise";
-import { ResultSetHeader, RowDataPacket } from "mysql2";
+import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
 
 export async function create(classId: number, invitedUserId: number) {
-    const [cmd] = await db.execute<ResultSetHeader>(
-        "INSERT INTO class_invites (class_id, invited_user_id) VALUES (?, ?)",
-        [classId, invitedUserId]
-    );
-    return cmd.insertId;
+    try {
+        const [cmd] = await db.execute<ResultSetHeader>(
+            "INSERT INTO class_invites (class_id, invited_user_id) VALUES (?, ?)",
+            [classId, invitedUserId]
+        );
+        return cmd.insertId;
+    } catch (err) {
+        const error = err as QueryError;
+        if (error.code === "ER_DUP_ENTRY") {
+            return null;
+        }
+        throw err;
+    }
 }
 
 interface PendingRow extends RowDataPacket {
@@ -26,34 +34,15 @@ export async function getPending(userId: number) {
     return cmd;
 }
 
-export async function findClassInviteByUser(classId: number, userId: number) {
-    const [cmd] = await db.execute<RowDataPacket[]>(
-        "SELECT id FROM class_invites WHERE class_id = ? AND invited_user_id = ? AND status = 'pending'",
-        [classId, userId]
-    );
-    return cmd.length > 0
-}
-
 export async function acceptInvite(
     inviteId: number,
     conn: PoolConnection | typeof db = db,
 ) {
     const [cmd] = await conn.execute<ResultSetHeader>(
-        "UPDATE class_invites SET status = 'accepted', status_changed_at = CURRENT_TIMESTAMP WHERE id = ?",
+        "UPDATE class_invites SET status = 'accepted', status_changed_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'accepted'",
         [inviteId]
     );
     return cmd.affectedRows > 0;
-}
-
-export async function getClassIdByInviteId(
-    inviteId: number,
-    conn: PoolConnection | typeof db = db,
-) {
-    const [cmd] = await conn.execute<RowDataPacket[]>(
-        "SELECT class_id FROM class_invites WHERE id = ?",
-        [inviteId]
-    );
-    return (cmd[0]?.class_id as number) ?? null;
 }
 
 export async function createClassMember(
@@ -61,11 +50,19 @@ export async function createClassMember(
     userId: number,
     conn: PoolConnection | typeof db = db
 ) {
-    const [cmd] = await conn.execute<ResultSetHeader>(
-        "INSERT INTO class_members (class_id, user_id) VALUES (?, ?)",
-        [classId, userId]
-    );
-    return cmd.insertId;
+    try {
+        const [cmd] = await conn.execute<ResultSetHeader>(
+            "INSERT INTO class_members (class_id, user_id) VALUES (?, ?)",
+            [classId, userId]
+        );
+        return cmd.insertId;
+    } catch (err) {
+        const error = err as QueryError;
+        if (error.code === "ER_DUP_ENTRY") {
+            return null;
+        }
+        throw err;
+    }
 }
 
 export async function reject(inviteId: number) {

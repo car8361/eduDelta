@@ -1,5 +1,5 @@
 import { Router } from "express";
-import {hasTeacherRole, isAuthenticated, isClassOwner, validate} from "../middleware.js";
+import {hasTeacherRole, isAuthenticated, isClassTeacher, validate} from "../middleware.js";
 import * as controller from "../Controllers/classes.js";;
 import * as schemes from "../Schemes/classes.js";
 
@@ -21,13 +21,13 @@ router.get("/:classId",
 
 router.put("/:classId",
     validate({params: schemes.idParamsScheme, body: schemes.classNameScheme}),
-    isClassOwner(),
+    isClassTeacher(),
     controller.Update
 ); //úprava názvu
 
 router.delete("/:classId",
     validate({params: schemes.idParamsScheme}),
-    isClassOwner(),
+    isClassTeacher(),
     controller.Delete
 ); //smazání třídy
 

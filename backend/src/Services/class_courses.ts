@@ -1,5 +1,5 @@
 import db from "../db.js";
-import {ResultSetHeader, RowDataPacket} from "mysql2";
+import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
 
 interface getRow extends RowDataPacket {
     enrolled_at: string;
@@ -17,12 +17,22 @@ export async function getCoursesByClassId(classId: number) {
     return cmd
 }
 
-export async function addCourse(classId: number, courseId: number) {
-    const [cmd] = await db.execute<ResultSetHeader>(
-        "INSERT INTO class_courses (class_id, course_id) VALUES (?, ?)",
-        [classId, courseId]
-    );
-    return cmd.insertId;
+export async function addCourse(classId: number, courseId: number, userId: number) {
+    try {
+        const [cmd] = await db.execute<ResultSetHeader>(
+            "INSERT INTO class_courses (class_id, course_id, enrolled_by_user_id) VALUES (?, ?, ?)",
+            [classId, courseId, userId]
+        );
+        return cmd.insertId;
+    } catch (err) {
+        const error = err as QueryError;
+
+        if (error.code === "ER_DUP_ENTRY") {
+            return null;
+        }
+
+        throw err;
+    }
 }
 
 export async function deleteCourse(classId: number, courseId: number) {

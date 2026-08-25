@@ -1,4 +1,10 @@
-import {hasTeacherRole, isOwner, validate} from "../middleware.js";
+import {
+    hasCoursePermsByBody,
+    hasCoursePermsByChapterParam,
+    hasTeacherRole,
+    isAuthenticated,
+    validate
+} from "../middleware.js";
 import * as schemes from "../Schemes/chapters.js";
 import * as controller from "../Controllers/chapters.js";
 import Router from "express";
@@ -7,22 +13,24 @@ const router = Router();
 
 router.post("/",
     validate({body: schemes.createBodyScheme }),
-    isOwner(),
+    hasCoursePermsByBody("editor"),
     controller.Create
 );
 
 router.delete("/:chapterId",
     validate({params: schemes.chapterIdParamsScheme}),
-    isOwner(),
+    hasCoursePermsByChapterParam("editor"),
     controller.Remove
 );
 
 router.get("/",
+    isAuthenticated(),
     validate({ query: schemes.courseIdQueryScheme }),
     controller.GetAll
 );
 
 router.get("/:chapterId",
+    isAuthenticated(),
     validate({ params: schemes.chapterIdParamsScheme }),
     controller.GetOne
 );
@@ -32,7 +40,7 @@ router.put("/:chapterId",
         params: schemes.chapterIdParamsScheme,
         body: schemes.updateBodyScheme
     }),
-    isOwner(),
+    hasCoursePermsByChapterParam("editor"),
     controller.Update
 );
 
