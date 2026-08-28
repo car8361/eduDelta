@@ -1,28 +1,22 @@
-import {Request, Response, NextFunction} from 'express';
+import {Request, Response} from 'express';
 import config from "../config.js";
 import * as service from "../Services/auth.js";
-import { authenticateUser } from "../Utils/crypto.js";
 import {regenerateSession, destroySession} from "../Utils/session.js";
 
 export async function Register(req: Request, res: Response) {
     const {username, password} = req.body;
     const id = await service.registerUser(username, password);
-    if (id === null) {
-        return res.status(409).json({message: "Username already exists"});
-    }
     await regenerateSession(req);
+    req.log.info({userId: id, ip: req.ip}, "Registration successful");
     req.session.userId = id;
     return res.status(201).json({message: "Registration successful", ok: true});
 }
 
 export async function Login(req: Request, res: Response) {
     const { username, password } = req.body;
-
-    const userId = await authenticateUser(username, password);
-    if (!userId) {
-        return res.status(401).json({ message: "Incorrect username or password" });
-    }
+    const userId = await service.authenticateUser(username, password);
     await regenerateSession(req);
+    req.log.info({userId: userId, ip: req.ip}, "Login successful");
     req.session.userId = userId;
     return res.status(200).json({message: "Login successful", ok: true});
 }

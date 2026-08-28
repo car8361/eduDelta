@@ -1,7 +1,7 @@
 import { Router } from "express";
-import * as scheme from "../../Schemes/collaborators.js";
-import * as controller from "../../Controllers/collaborators.js";
-import {isCourseRole, validate} from "../../middleware.js";
+import * as scheme from "../../../Schemes/collaborators.js";
+import * as controller from "../../../Controllers/collaborators.js";
+import {isCourseRole, validate} from "../../../middleware.js";
 const router = Router({mergeParams: true});
 
 router.get("/", validate({params: scheme.courseIdParamsScheme}), isCourseRole("owner"), controller.GetCollaborators);

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import {validate, isAuthenticated} from "../../middleware.js";
-import * as scheme from "../../Schemes/user_courses.js";
-import * as controller from "../../Controllers/user_courses.js";
+import {validate, isAuthenticated} from "../../../middleware.js";
+import * as scheme from "../../../Schemes/user_courses.js";
+import * as controller from "../../../Controllers/user_courses.js";
 const router = Router({ mergeParams: true });
 
 router.post("/", isAuthenticated(), validate({ params: scheme.courseIdParamsScheme }), controller.Join ); // zápis do kurzu

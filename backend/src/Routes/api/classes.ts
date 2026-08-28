@@ -1,7 +1,7 @@
 import { Router } from "express";
-import {hasTeacherRole, isAuthenticated, isClassTeacher, validate} from "../middleware.js";
-import * as controller from "../Controllers/classes.js";;
-import * as schemes from "../Schemes/classes.js";
+import {hasTeacherRole, isAuthenticated, isClassTeacher, validate} from "../../middleware.js";
+import * as controller from "../../Controllers/classes.js";;
+import * as schemes from "../../Schemes/classes.js";
 
 const router = Router({mergeParams: true});
 

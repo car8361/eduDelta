@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {cleanContent, strictCleanContent} from "../Utils/sanitizeHtml.js";
 
 export const postBodyScheme = z.object({
     title: z
@@ -10,20 +11,11 @@ export const postBodyScheme = z.object({
         .string()
         .trim()
         .min(1, "Description cannot be empty")
-        .max(2000, "Description is too long"),
+        .max(2000, "Description is too long")
+        .transform(cleanContent),
 });
 
-export const putBodyScheme = z.object({
-    title: z
-        .string()
-        .trim()
-        .min(1, "Title cannot be empty")
-        .max(64, "Title too long"),
-    description: z
-        .string()
-        .trim()
-        .min(1, "Description cannot be empty")
-        .max(2000, "Description is too long"),
+export const putBodyScheme = postBodyScheme.extend({
     visibility: z
         .enum(["public", "teacher_only", "private"]),
 });

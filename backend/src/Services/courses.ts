@@ -1,12 +1,25 @@
-import db from "../db.js";
+import db, { withTransaction } from "../db.js";
 import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
 import {PoolConnection} from "mysql2/promise";
 import { canAccessCourse } from "../Utils/coursePermissions.js";
 import type { AccessControlParamsSQL } from "../Utils/coursePermissions.js";
+import type { courseVisibility } from "../Types/userTypes.js";
+import {ApiError} from "../Types/Errors.js";
 
-type courseVisibility = "public" | "teacher_only" | "private";
+interface CreateResult {
+    courseId: number;
+    memberId: number;
+}
 
-export async function CreateCourse(creatorId: number, title: string, description: string, conn: PoolConnection | typeof db = db)  {
+export async function SafeCreateCourse(userId: number, title: string, description: string) : Promise<CreateResult> {
+    return await withTransaction(async (conn) : Promise<CreateResult> => {
+        const cId = await CreateCourse(userId, title, description, conn);
+        const mId = await CreateOwner(userId, cId, conn);
+        return { courseId: cId, memberId: mId };
+    })
+}
+
+async function CreateCourse(creatorId: number, title: string, description: string, conn: PoolConnection | typeof db = db)  {
     try {
         const [cmd] = await conn.execute<ResultSetHeader>(
             "INSERT INTO courses (creator_id, title, description) VALUES (?, ?, ?)",
@@ -16,15 +29,15 @@ export async function CreateCourse(creatorId: number, title: string, description
     } catch (err) {
         const error = err as QueryError;
 
-        if (error.code == "ER_NO_REFERENCED_ROW_2") {
-            return null;
+        if (error.code === "ER_NO_REFERENCED_ROW_2") {
+            throw new ApiError(409, "Invalid creator ID");
         }
 
         throw err;
     }
 }
 
-export async function CreateOwner(creatorId: number, courseId: number, conn: PoolConnection | typeof db = db) {
+async function CreateOwner(creatorId: number, courseId: number, conn: PoolConnection | typeof db = db) {
     try {
         const [cmd] = await conn.execute<ResultSetHeader>(
             "INSERT INTO course_collaborators (course_id, user_id, role) VALUES (?, ?, 'owner')",
@@ -35,7 +48,7 @@ export async function CreateOwner(creatorId: number, courseId: number, conn: Poo
         const error = err as QueryError;
 
         if (error.code === "ER_NO_REFERENCED_ROW_2") {
-            return null;
+            throw new ApiError(409, "Invalid course or user ID");
         }
 
         throw err;
@@ -97,7 +110,7 @@ export async function GetCourseById(courseId: number, userId: number) {
     const courseRow = cmd[0];
 
     if (!courseRow || !canAccessCourse(courseRow)) {
-        return null;
+        throw new ApiError(404, "Invalid course");
     }
     const { ccRole, uRole, cmRole, ...courseData } = courseRow;
     return courseData;
@@ -107,11 +120,19 @@ export async function GetCourseById(courseId: number, userId: number) {
 //id, creator_id, title, description, visibility, created_at
 
 export async function UpdateCourse(courseId: number, title: string, description: string, visibility: courseVisibility)  {
-    const [cmd] = await db.execute<ResultSetHeader>(
-        "UPDATE courses SET title = ?, description = ?, visibility = ? WHERE id = ?",
-        [title, description, visibility, courseId]
-    )
-    return cmd.affectedRows > 0;
+    try {
+        const [cmd] = await db.execute<ResultSetHeader>(
+            "UPDATE courses SET title = ?, description = ?, visibility = ? WHERE id = ?",
+            [title, description, visibility, courseId]
+        )
+        return cmd.affectedRows > 0;
+    } catch (err) {
+        const error = err as QueryError;
+        if (error.code === "ER_DUP_ENTRY") {
+            throw new ApiError(409, "Course with this name is taken");
+        }
+        throw err;
+    }
 }
 
 export async function DeleteCourse(courseId: number) {
@@ -119,7 +140,10 @@ export async function DeleteCourse(courseId: number) {
         "DELETE FROM courses WHERE id = ?",
         [courseId]
     )
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Course not found");
+    }
+    return;
 }
 
 interface ownerCourseRow extends RowDataPacket {

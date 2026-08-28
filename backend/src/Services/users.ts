@@ -1,5 +1,6 @@
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 import db from "../db.js";
+import {ApiError} from "../Types/Errors.js";
 
 interface UserCoursesRow extends RowDataPacket {
     id: number;
@@ -20,5 +21,8 @@ export async function deleteUser(userId: number) {
         "DELETE FROM users WHERE user_id = ?",
         [userId]
     )
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Could not find user");
+    }
     return cmd.affectedRows > 0;
 }

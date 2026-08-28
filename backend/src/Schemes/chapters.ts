@@ -1,10 +1,11 @@
 import { z } from "zod";
+import {sanitizeJsonDeep} from "../Utils/sanitizeHtml.js";
 
 export const createBodyScheme = z.object({
     courseId: z
         .coerce
         .number()
-        .int("Course ID must be an integer") // 👈 Opraven překlep (Course místo Class)
+        .int("Course ID must be an integer")
         .min(1, "Invalid course id")
         .max(2147483647, "Invalid course id"),
     title: z
@@ -39,5 +40,5 @@ export const updateBodyScheme = z.object({
         .min(1, "Title cannot be empty")
         .max(64, "Invalid title"),
     content: z
-        .array(z.record(z.string(), z.any())).or(z.string()),
+        .array(z.record(z.string(), z.any())).or(z.string()).transform((val) => sanitizeJsonDeep(val)),
 });

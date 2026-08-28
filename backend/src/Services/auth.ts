@@ -3,6 +3,7 @@ import db from "../db.js";
 import config from "../config.js";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 import crypto from "crypto";
+import { ApiError } from "../Types/Errors.js";
 
 const masterKey = Buffer.from(config.MASTER_KEY, "hex")
 
@@ -18,7 +19,7 @@ export async function registerUser(username: string, password: string) {
         return cmd.insertId;
     } catch (err: any) {
         if (err.code === "ER_DUP_ENTRY") {
-            return null;
+            throw new ApiError(409, "Username already exists");
         }
         throw err;
     }
@@ -38,7 +39,19 @@ interface LoginDataRow extends RowDataPacket {
     password: string;
 }
 
-export async function getLoginDataByUsername(username: string) : Promise<LoginDataRow | null> {
+export async function authenticateUser(username: string, password: string) {
+    const loginData = await getLoginDataByUsername(username);
+
+    const isValid = await safeCompareHash(password, loginData?.password ?? null);
+
+    if (!isValid || !loginData) {
+        throw new ApiError(401, "Invalid login data.");
+    }
+
+    return loginData.id;
+}
+
+async function getLoginDataByUsername(username: string) {
     const [cmd] = await db.execute<LoginDataRow[]>(
         "SELECT id, password FROM users WHERE username = ?",
         [username]
@@ -46,7 +59,7 @@ export async function getLoginDataByUsername(username: string) : Promise<LoginDa
     return cmd[0] ?? null;
 }
 
-export async function safeCompareHash(password: string, passwordHash: string | null) : Promise<boolean> {
+async function safeCompareHash(password: string, passwordHash: string | null) : Promise<boolean> {
     const dummyHash = "$2a$12$bW/L2rjmqHdrhdOJyFEEnuIzNEDh5F0MDZYEdjzNfIMUA6uwtG8xq"
     return bcrypt.compare(password, passwordHash ?? dummyHash);
 }

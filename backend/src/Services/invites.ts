@@ -1,6 +1,7 @@
-import db from "../db.js";
+import db, {withTransaction} from "../db.js";
 import { PoolConnection } from "mysql2/promise";
 import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
+import {ApiError} from "../Types/Errors.js";
 
 export async function create(classId: number, invitedUserId: number) {
     try {
@@ -12,7 +13,7 @@ export async function create(classId: number, invitedUserId: number) {
     } catch (err) {
         const error = err as QueryError;
         if (error.code === "ER_DUP_ENTRY") {
-            return null;
+            throw new ApiError(409, "Invite already sent");
         }
         throw err;
     }
@@ -34,7 +35,20 @@ export async function getPending(userId: number) {
     return cmd;
 }
 
-export async function acceptInvite(
+interface AcceptResult {
+    memberId: number;
+}
+
+export async function SafeAcceptInvite(userId: number, classId: number, inviteId: number) : Promise<AcceptResult> {
+    return await withTransaction(async (conn) : Promise<AcceptResult> => {
+            await acceptInvite(inviteId, conn);
+            const insertId = await createClassMember(classId, userId, conn);
+            return { memberId: insertId };
+        }
+    );
+}
+
+async function acceptInvite(
     inviteId: number,
     conn: PoolConnection | typeof db = db,
 ) {
@@ -42,10 +56,13 @@ export async function acceptInvite(
         "UPDATE class_invites SET status = 'accepted', status_changed_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'accepted'",
         [inviteId]
     );
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Invite not found");
+    }
+    return;
 }
 
-export async function createClassMember(
+async function createClassMember(
     classId: number,
     userId: number,
     conn: PoolConnection | typeof db = db
@@ -59,7 +76,7 @@ export async function createClassMember(
     } catch (err) {
         const error = err as QueryError;
         if (error.code === "ER_DUP_ENTRY") {
-            return null;
+            throw new ApiError(409, "User already class member");
         }
         throw err;
     }
@@ -70,5 +87,8 @@ export async function reject(inviteId: number) {
         "UPDATE class_invites SET status = 'declined' WHERE id = ?",
         [inviteId]
     );
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "No invite found");
+    }
+    return;
 }

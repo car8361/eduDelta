@@ -1,10 +1,11 @@
 import express, { Request, Response } from "express";
+import { httpLogger } from "./pino.js";
 import { sessionConfig } from "./session.js";
 import * as mw from "./middleware.js";
 const app = express();
 
 app.use(sessionConfig);
-
+app.use(httpLogger);
 app.use(express.json({ limit: "100kb" }));
 
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,18 +14,28 @@ import { join, parse, dirname } from "node:path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const routesDir = join(__dirname, "Routes");
-const routes = readdirSync(routesDir).filter((f) => f.endsWith(".ts"))
 
-for (const file of routes) {
-    const fileName = parse(file).name
-    const modulePath = join(routesDir, fileName);
+const apiRoutesDir = join(__dirname, "Routes/api", "/api");
+const apiRoutes = readdirSync(apiRoutesDir).filter((f) => (f.endsWith(".ts") || f.endsWith("js")) && !f.endsWith(".d.ts"))
 
-    const module = await import(pathToFileURL(modulePath).href);
-    const router = module.default;
+await loadRoutes(apiRoutesDir, apiRoutes);
 
-    app.use(`/api/${fileName}`, router);
-    console.log(`Route registered: /${fileName}`);
+const viewsRoutesDir = join(__dirname, "Routes/views");
+const viewsRoutes = readdirSync(viewsRoutesDir).filter((f) => (f.endsWith(".ts") || f.endsWith("js")) && !f.endsWith(".d.ts"))
+
+await loadRoutes(viewsRoutesDir, viewsRoutes);
+
+async function loadRoutes( routesDir: string, routes: string[], prefix: string = "" ) {
+    for (const file of routes) {
+        const fileName = parse(file).name;
+        const modulePath = join(routesDir, fileName);
+
+        const module = await import(pathToFileURL(modulePath).href);
+        const router = module.default;
+
+        app.use(`${prefix}/${fileName}`, router);
+        console.log(`Route registered: /${fileName}`);
+    }
 }
 
 app.get("/", (req: Request, res: Response) => {

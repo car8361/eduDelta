@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cleanContent } from "../Utils/sanitizeHtml.js";
 
 export const registerBodyScheme = z.object({
     username: z
@@ -13,11 +14,11 @@ export const registerBodyScheme = z.object({
         .regex(/[a-zA-Z]/, "Password must include at least 1 letter")
         .regex(/[0-9]/, "Password must include at least 1 number")
         .regex(/[^a-zA-Z0-9]/, "Password must include at least 1 symbol"),
-    passwordConfirm: z
+    confirmPassword: z
         .string()
-}).refine((data) => data.password === data.passwordConfirm, {
+}).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
-    path: ["passwordConfirm"],
+    path: ["confirmPassword"],
 })
 
 export const loginBodyScheme = z.object({

@@ -1,5 +1,6 @@
 import db from "../db.js";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
+import {ApiError} from "../Types/Errors.js";
 
 interface membersQuery extends RowDataPacket {
     id: number;
@@ -20,6 +21,9 @@ export async function deleteMemberFromClass(classId: number, userId: number) {
         "DELETE FROM class_members WHERE class_id = ? AND user_id = ?",
         [classId, userId]
     )
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Class member not found");
+    }
+    return;
 }
 

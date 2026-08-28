@@ -2,6 +2,7 @@ import db from "../db.js";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 import { canAccessCourse } from "../Utils/coursePermissions.js";
 import type { AccessControlParamsSQL } from "../Utils/coursePermissions.js";
+import { ApiError } from "../Types/Errors.js";
 
 export async function CreateChapter(courseId : number, title : string) : Promise<number> {
     const [cmd] = await db.execute<ResultSetHeader>(
@@ -16,7 +17,10 @@ export async function RemoveChapter(chapterId: number) {
         "DELETE FROM chapters WHERE id = ?",
         [chapterId]
     )
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows > 0) {
+        throw new ApiError(404, "Chapter not found")
+    }
+    return;
 }
 
 interface ChapterRows extends RowDataPacket {
@@ -41,7 +45,7 @@ export async function GetChaptersByCourseId(courseId: number, userId: number) {
     const courseData = cmd[0];
 
     if (!courseData || !canAccessCourse(courseData)) {
-        return null;
+        throw new ApiError(403, "You don't have permissions")
     }
 
     const [chapters] = await db.execute<ChapterRows[]>(
@@ -94,16 +98,20 @@ export async function GetChapterById(chapterId: number, userId: number) {
     const chapterRow = cmd[0];
 
     if (!chapterRow || !canAccessCourse(chapterRow)) {
-        return null;
+        throw new ApiError(403, "You don't have permissions")
     }
     const { ccRole, uRole, cmRole, visibility, ...chapterData } = chapterRow;
     return chapterData;
 }
 
 export async function UpdateChapter(chapterId : number, title : string, content: string) {
+    const contentJson = JSON.stringify(content);
     const [cmd] = await db.execute<ResultSetHeader>(
         "UPDATE chapters SET title = ?, content = ? WHERE id = ?",
-        [title, content, chapterId]
+        [title, contentJson, chapterId]
     );
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Chapter not found");
+    }
+    return;
 }

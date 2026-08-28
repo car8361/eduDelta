@@ -1,5 +1,6 @@
 import db from "../db.js";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
+import {ApiError} from "../Types/Errors.js";
 
 export async function enrollUser(courseId: number, userId: number) {
     const [cmd] = await db.execute<ResultSetHeader>(
@@ -14,6 +15,9 @@ export async function unenrollUser(courseId: number, userId: number) {
         "DELETE FROM user_courses WHERE course_id = ? AND user_id = ?",
         [courseId, userId],
     );
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "User not enrolled in couse");
+    }
     return cmd.affectedRows > 0;
 }
 

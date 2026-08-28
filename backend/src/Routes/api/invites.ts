@@ -1,7 +1,7 @@
 import { Router  } from "express";
-import { validate, isClassTeacher, isAuthenticated, isInvited } from "../middleware.js";
-import * as schemes from "../Schemes/invites.js";
-import * as controller from "../Controllers/invites.js";
+import { validate, isClassTeacher, isAuthenticated, isInvited } from "../../middleware.js";
+import * as schemes from "../../Schemes/invites.js";
+import * as controller from "../../Controllers/invites.js";
 
 const router = Router();
 

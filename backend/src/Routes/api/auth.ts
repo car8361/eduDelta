@@ -1,7 +1,7 @@
 import { Router } from "express";
-import * as controller from "../Controllers/auth.js"
-import * as schemes from "../Schemes/auth.js"
-import { validate } from "../middleware.js"
+import * as controller from "../../Controllers/auth.js"
+import * as schemes from "../../Schemes/auth.js"
+import { validate } from "../../middleware.js"
 
 const router = Router();
 

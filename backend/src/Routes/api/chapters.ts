@@ -4,9 +4,9 @@ import {
     hasTeacherRole,
     isAuthenticated,
     validate
-} from "../middleware.js";
-import * as schemes from "../Schemes/chapters.js";
-import * as controller from "../Controllers/chapters.js";
+} from "../../middleware.js";
+import * as schemes from "../../Schemes/chapters.js";
+import * as controller from "../../Controllers/chapters.js";
 import Router from "express";
 
 const router = Router();

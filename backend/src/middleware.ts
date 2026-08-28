@@ -1,16 +1,32 @@
 import {Request, Response, NextFunction} from "express";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 import db from "./db.js";
-import { ZodType } from "zod";
+import config from "./config.js";
+import {ZodError, ZodType} from "zod";
+import type { courseRole, userRole } from "./Types/userTypes.js";
+import {ApiError} from "./Types/Errors.js";
 
 export function errorHandler(err : Error, req :Request, res : Response, next : NextFunction) {
-    console.error(err);
+    if (err instanceof ApiError) {
+        return res.status(err.code).json(err.toResponse());
+    }
+    if (err instanceof ZodError) {
+        return res.status(400)
+            .json({
+                ok: false,
+                message: "Input validation failed",
+                details: err.issues.map(i => ({
+                    path: i.path.join("."),
+                    message: i.message,
+                }))
+            })
+    }
 
-    const statusCode = (err as any).statusCode || 500;
-    const message = err.message || "Internal Server Error";
+    req.log.error({error: err, message: err.message});
 
-    res.status(statusCode).json({
-        error: message,
+    res.status(500).json({
+        ok: false,
+        error: config.PRODUCTION ? "Internal Server Error" : err.message,
     });
 }
 
@@ -27,12 +43,10 @@ export function validate(schemas: ValidationSchemas) {
                 req.params = (await schemas.params.parseAsync(req.params)) as typeof req.params;
             }
 
-            // Validace req.body (pokud je schéma předané)
             if (schemas.body) {
                 req.body = await schemas.body.parseAsync(req.body);
             }
 
-            // Validace req.query (pokud je schéma předané)
             if (schemas.query) {
                 req.query = (await schemas.query.parseAsync(req.query)) as typeof req.query;
             }
@@ -70,12 +84,6 @@ export function hasTeacherRole() {
     }
 }
 
-interface ownershipCheckRow extends RowDataPacket {
-    creator_id: number;
-}
-
-type courseRole = "owner" | "editor" | "tester";
-
 const role_permissions: Record<courseRole, courseRole[]> = {
     owner: ["owner"],
     editor: ["owner", "editor"],
@@ -99,7 +107,7 @@ function hasCoursePerms(requiredRole: courseRole, getCourseId: courseIdExtractor
 
         const allowedRoles = role_permissions[requiredRole];
 
-        const [rows] = await db.execute<RowDataPacket[]>(
+        const [rows] = await db.query<RowDataPacket[]>(
             "SELECT role FROM course_collaborators WHERE course_id = ? AND user_id = ? AND role IN (?) LIMIT 1",
             [courseId, userId, allowedRoles]
         );
@@ -110,10 +118,6 @@ function hasCoursePerms(requiredRole: courseRole, getCourseId: courseIdExtractor
 
         next();
     }
-}
-
-export function hasCoursePermsByParam(role: courseRole) {
-    return hasCoursePerms(role, req => Number(req.params.courseId));
 }
 
 export function hasCoursePermsByBody(role: courseRole) {
@@ -225,6 +229,31 @@ export function isCourseRole(role: "owner" | "editor" | "tester") {
         const dbIndex = roleArray.indexOf(cmd[0].role);
         if (dbIndex === -1 || dbIndex > index) {
             return res.status(403).json({message: "You are not authorized", ok: false});
+        }
+        next();
+    }
+}
+
+const userRoles : Record<userRole, userRole[]> = {
+    superadmin: ["superadmin"],
+    admin: ["superadmin", "admin"],
+    teacher: ["superadmin", "admin", "teacher"],
+    student: ["superadmin", "admin", "teacher", "student"]
+}
+
+export function isUserRole(role: userRole) {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        const userId = Number(req.session.userId);
+        if (!userId) {
+            return res.status(401).json({message: "You are not authorized", ok: false});
+        }
+        const roles = userRoles[role];
+        const [cmd] = await db.query<RowDataPacket[]>(
+            "SELECT role FROM users WHERE id = ? AND role IN (?) LIMIT 1",
+            [userId, roles]
+        )
+        if (cmd.length === 0 || !cmd[0]) {
+            return res.status(403).json({message: "You are not authorised", ok: false});
         }
         next();
     }

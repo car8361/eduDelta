@@ -1,18 +1,30 @@
 import db from "../db.js";
-import {ResultSetHeader, RowDataPacket} from "mysql2";
+import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
+import { withTransaction } from "../db.js";
+import {ApiError} from "../Types/Errors.js";
 
 export async function createClass(creatorId: number, name: string) {
-    const [cmd] = await db.execute<ResultSetHeader>(
-        "INSERT INTO classes (creator_id, name) VALUES (?, ?)",
-        [creatorId, name],
-    )
-    const classId = cmd.insertId;
+    const classId = await withTransaction(async (conn) => {
+        try {
+            const [cmd] = await db.execute<ResultSetHeader>(
+                "INSERT INTO classes (creator_id, name) VALUES (?, ?)",
+                [creatorId, name],
+            )
+            const id = cmd.insertId;
 
-    await db.execute(
-        "INSERT INTO class_members (class_id, user_id, role) VALUES (?, ?, 'teacher')",
-        [classId, creatorId]
-    );
-
+            await db.execute(
+                "INSERT INTO class_members (class_id, user_id, role) VALUES (?, ?, 'teacher')",
+                [id, creatorId]
+            );
+            return id;
+        } catch (err) {
+            const error = err as QueryError;
+            if (error.code === "ER_NO_REFERENCED_ROW2") {
+                throw new ApiError(404, "Invalid creator ID");
+            }
+            throw err;
+        }
+    })
     return classId;
 }
 
@@ -33,19 +45,15 @@ interface teacherRow extends RowDataPacket {
     username: string;
 }
 
-export async function getClassById(classId: number) {
-    const [cmd] = await db.execute<classRow[]>(
-        "SELECT id, name FROM classes WHERE id = ?",
-        [classId]
-    )
-    if (cmd.length === 0) {
-        return null;
+export async function getClassInfoById(classId: number) {
+    const [[classRow], [teachersRow]] = await Promise.all([
+        db.execute<classRow[]>("SELECT id, name FROM classes WHERE id = ? LIMIT 1", [classId]),
+        db.execute<teacherRow[]>("SELECT u.username FROM class_members m JOIN users u ON u.id = m.user_id WHERE m.role = 'teacher' AND m.class_id = ?", [classId])
+    ]);
+    if (!classRow[0]) {
+        throw new ApiError(404, "Class not found");
     }
-    const [teachers] = await db.execute<teacherRow[]>(
-        "SELECT u.username FROM class_members m JOIN users u ON u.id = m.user_id WHERE m.role = 'teacher' AND m.class_id = ?",
-        [classId]
-    )
-    return { ...cmd[0], teachers };
+    return { ...classRow[0], teachers: teachersRow.map(t => t.username)};
 }
 
 export async function updateClass(classId: number, name: string) {
@@ -53,7 +61,10 @@ export async function updateClass(classId: number, name: string) {
         "UPDATE classes SET name = ? WHERE id = ?",
         [name, classId]
     )
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Class not found");
+    }
+    return;
 }
 
 export async function deleteClass(classId: number   ) {
@@ -61,5 +72,8 @@ export async function deleteClass(classId: number   ) {
         "DELETE FROM classes WHERE id = ?",
         [classId]
     )
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Class not found");
+    }
+    return;
 }

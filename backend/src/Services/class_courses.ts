@@ -1,5 +1,6 @@
 import db from "../db.js";
 import {QueryError, ResultSetHeader, RowDataPacket} from "mysql2";
+import {ApiError} from "../Types/Errors.js";
 
 interface getRow extends RowDataPacket {
     enrolled_at: string;
@@ -28,7 +29,7 @@ export async function addCourse(classId: number, courseId: number, userId: numbe
         const error = err as QueryError;
 
         if (error.code === "ER_DUP_ENTRY") {
-            return null;
+            throw new ApiError(409, "Class already enrolled in course");
         }
 
         throw err;
@@ -40,5 +41,8 @@ export async function deleteCourse(classId: number, courseId: number) {
         "DELETE FROM class_courses WHERE class_id = ? AND course_id = ?",
         [classId, courseId]
     );
-    return cmd.affectedRows > 0;
+    if (cmd.affectedRows === 0) {
+        throw new ApiError(404, "Course not found");
+    }
+    return;
 }

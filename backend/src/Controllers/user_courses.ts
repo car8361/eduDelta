@@ -12,9 +12,6 @@ export async function Leave(req: Request, res: Response, next: NextFunction) {
     const courseId = Number(req.params.courseId);
     const userId = Number(req.session.userId);
     const removed = await service.unenrollUser(courseId, userId);
-    if (!removed) {
-        return res.status(404).json({message: "User not enrolled in couse", ok: false});
-    }
     return res.status(200).json({message: "OK", ok: true});
 }
 
