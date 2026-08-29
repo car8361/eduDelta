@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { cleanContent } from "../Utils/sanitizeHtml.js";
 
 export const registerBodyScheme = z.object({
     username: z
@@ -19,6 +18,10 @@ export const registerBodyScheme = z.object({
 }).refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
     path: ["confirmPassword"],
+})
+
+export const usernameBodyScheme = z.object({
+    username: z.string().min(3, "Username must be at least 3 characters long"),
 })
 
 export const loginBodyScheme = z.object({

@@ -12,6 +12,12 @@ export async function Register(req: Request, res: Response) {
     return res.status(201).json({message: "Registration successful", ok: true});
 }
 
+export async function GetUsername(req: Request, res: Response) {
+    const { username } = req.body;
+    const isAvailable = await service.isUsernameFree(username);
+    return res.status(200).json({message: "OK", ok: true, available: isAvailable});
+}
+
 export async function Login(req: Request, res: Response) {
     const { username, password } = req.body;
     const userId = await service.authenticateUser(username, password);

@@ -1,12 +1,25 @@
 import express, { Request, Response } from "express";
 import { httpLogger } from "./pino.js";
 import { sessionConfig } from "./session.js";
+import { globalLimiter } from "./rateLimit.js";
 import * as mw from "./middleware.js";
+import helmet from "helmet";
 const app = express();
 
+//při deployi zbývá:
+/*
+automatické zálohování databáze
+nastavení cors
+nastavení proxy (kvůli loggeru a rate limiteru)
+*/
 app.use(sessionConfig);
 app.use(httpLogger);
 app.use(express.json({ limit: "100kb" }));
+app.use(globalLimiter);
+app.use(helmet({
+    contentSecurityPolicy: false, //kvůli admin html
+    })
+);
 
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readdirSync } from "node:fs";

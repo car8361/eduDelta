@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+        body { display: flex; min-height: 100vh; background-color: #f4f5f7; color: #333; }
+
+        /* Sidebar */
+        aside { width: 240px; background: #1e293b; color: #fff; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+        aside h2 { font-size: 1.2rem; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        nav ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        nav a { color: #cbd5e1; text-decoration: none; padding: 8px 12px; border-radius: 6px; display: block; }
+        nav a:hover, nav a.active { background: #334155; color: #fff; }
+
+        /* Content */
+        main { flex: 1; padding: 30px; }
+        header { margin-bottom: 20px; }
+        .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+
+        /* Table & Actions */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-size: 0.85rem; text-transform: uppercase; color: #64748b; }
+
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; text-decoration: none; display: inline-block; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-primary { background: #0284c7; color: white; }
+        .btn-primary:hover { background: #0369a1; }
+
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; background: #e2e8f0; }
+    </style>
+</head>
+<body>
+
+<aside>
+    <h2>Admin Panel</h2>
+    <nav>
+        <ul>
+            <li><a href="#users" class="active">Uživatelé (/users)</a></li>
+            <li><a href="#courses">Kurzy (/courses)</a></li>
+            <li><a href="#reports">Nahlášení (/reports)</a></li>
+        </ul>
+    </nav>
+</aside>
+
+<main>
+    <header>
+        <h1>Správa systému</h1>
+    </header>
+
+    <!-- Sekce Uživatelé -->
+    <section id="users" class="card">
+        <h2>Uživatelé</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Jméno / Query</th>
+                <th>Akce</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>123</td>
+                <td>Jan Novák</td>
+                <td>
+                    <button class="btn btn-danger" onclick="deleteUser('123')">Smazat (DELETE /users/:id)</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Sekce Kurzy -->
+    <section id="courses" class="card">
+        <h2>Kurzy</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Název Kurzu</th>
+                <th>Akce</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>c-99</td>
+                <td>Node.js & TypeScript</td>
+                <td>
+                    <button class="btn btn-danger" onclick="deleteCourse('c-99')">Smazat (DELETE /courses/:id)</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- Sekce Nahlášení -->
+    <section id="reports" class="card">
+        <h2>Nahlášení (Reports)</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Stav</th>
+                <th>Akce</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>r-501</td>
+                <td><span class="badge">OPEN</span></td>
+                <td>
+                    <a href="#report-detail" class="btn btn-primary" onclick="getReportDetail('r-501')">Detail (GET /reports/:id)</a>
+                    <button class="btn btn-primary" onclick="updateStatus('r-501', 'RESOLVED')">Změnit stav (PATCH)</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+    async function deleteUser(userId) {
+        if (!confirm('Opravdu smazat uživatele?')) return;
+        // Zpětná lomítka před ` a $ jsou odstraněna
+        await fetch(`/users/${userId}`, { method: 'DELETE' });
+        location.reload();
+    }
+
+    async function deleteCourse(courseId) {
+        if (!confirm('Opravdu smazat kurz?')) return;
+        await fetch(`/courses/${courseId}`, { method: 'DELETE' });
+        location.reload();
+    }
+
+    async function updateStatus(reportId, newStatus) {
+        await fetch(`/reports/${reportId}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus })
+        });
+        location.reload();
+    }
+
+    function getReportDetail(reportId) {
+        window.location.href = `/reports/${reportId}`;
+    }
+</script>
+</body>
+</html>

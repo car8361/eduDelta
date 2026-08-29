@@ -34,6 +34,14 @@ function encryptKey(dekBuffer: Buffer, masterKey: Buffer): string {
     return `${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
 }
 
+export async function isUsernameFree(username: string) {
+    const [cmd] = await db.execute<RowDataPacket[]>(
+        "SELECT id FROM users WHERE username = ?",
+        [username]
+    );
+    return cmd.length === 0;
+}
+
 interface LoginDataRow extends RowDataPacket {
     id: number;
     password: string;
